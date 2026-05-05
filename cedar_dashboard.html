@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Cedar Shingle Co. · Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+<style>
+:root{
+  --bg:#0d1117;--panel:#161b22;--border:#21262d;--text:#e6edf3;
+  --sub:#8b949e;--dim:#484f58;
+  --hi:#58a6ff;--med:#f0883e;--lo:#ff7b72;
+  --hi-a:rgba(88,166,255,.12);--med-a:rgba(240,136,62,.12);--lo-a:rgba(255,123,114,.12);
+  --green:#3fb950;--yellow:#d29922;--red:#f85149;
+  --accent:#7c3aed;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:13px;line-height:1.5;}
+
+/* ── HEADER ── */
+header{padding:20px 28px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;}
+.logo{width:36px;height:36px;background:linear-gradient(135deg,#7c3aed,#2563eb);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+header h1{font-size:18px;font-weight:700;letter-spacing:-.3px;}
+header p{color:var(--sub);font-size:12px;margin-top:1px;}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:2px;padding:0 28px;border-bottom:1px solid var(--border);overflow-x:auto;}
+.tab{padding:11px 16px;cursor:pointer;color:var(--sub);font-size:12px;font-weight:500;white-space:nowrap;border-bottom:2px solid transparent;transition:all .15s;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--hi);border-bottom-color:var(--hi);}
+
+/* ── LAYOUT ── */
+.page{display:none;padding:22px 28px 48px;}
+.page.active{display:block;}
+.section-hd{font-size:15px;font-weight:600;margin-bottom:3px;}
+.section-sub{color:var(--sub);font-size:12px;margin-bottom:18px;}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.grid-1{display:grid;grid-template-columns:1fr;gap:16px;}
+@media(max-width:860px){.grid-2,.grid-3{grid-template-columns:1fr;}}
+.gap{height:16px;}
+
+/* ── CARDS ── */
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px 18px 14px;}
+.card-title{font-size:11px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px;}
+
+/* ── KPI STRIP ── */
+.kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px;}
+@media(max-width:700px){.kpi-row{grid-template-columns:1fr;}}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
+.kpi-label{font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:.5px;}
+.kpi-val{font-size:24px;font-weight:700;margin-top:3px;letter-spacing:-.5px;}
+.kpi-detail{font-size:11px;color:var(--sub);margin-top:3px;}
+.hi-c{color:var(--hi);}.med-c{color:var(--med);}.lo-c{color:var(--lo);}
+.green{color:var(--green);}.red{color:var(--red);}
+
+/* ── INSIGHTS PANEL ── */
+.insights-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:18px;}
+.insight-chip{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;}
+.insight-chip .ico{font-size:18px;}
+.insight-chip .ttl{font-size:11px;color:var(--sub);font-weight:600;text-transform:uppercase;letter-spacing:.4px;}
+.insight-chip .val{font-size:13px;font-weight:600;}
+.insight-chip .val span{font-size:11px;font-weight:400;color:var(--sub);}
+
+/* ── SCENARIO BUTTONS ── */
+.scen-row{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.scen-row label{font-size:11px;color:var(--sub);font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+.sb{padding:5px 13px;border-radius:20px;border:1.5px solid var(--border);background:transparent;color:var(--sub);cursor:pointer;font-size:11px;font-weight:700;letter-spacing:.3px;transition:all .15s;}
+.sb.hi.on{border-color:var(--hi);color:var(--hi);background:var(--hi-a);}
+.sb.med.on{border-color:var(--med);color:var(--med);background:var(--med-a);}
+.sb.lo.on{border-color:var(--lo);color:var(--lo);background:var(--lo-a);}
+.sb.idx{font-size:11px;padding:5px 12px;border-radius:20px;border:1px dashed var(--dim);color:var(--sub);cursor:pointer;transition:all .15s;}
+.sb.idx.on{border-color:var(--accent);color:#a78bfa;background:rgba(124,58,237,.12);}
+
+/* ── SELECTOR PILLS ── */
+.sel-row{display:flex;gap:6px;margin-bottom:14px;}
+.sel-pill{padding:4px 12px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--sub);cursor:pointer;font-size:11px;font-weight:700;letter-spacing:.3px;transition:all .15s;}
+.sel-pill.hi.active{border-color:var(--hi);color:var(--hi);background:var(--hi-a);}
+.sel-pill.med.active{border-color:var(--med);color:var(--med);background:var(--med-a);}
+.sel-pill.lo.active{border-color:var(--lo);color:var(--lo);background:var(--lo-a);}
+
+/* ── DATA TABLE ── */
+.dt-wrap{overflow-x:auto;margin-top:4px;}
+table{width:100%;border-collapse:collapse;font-size:11px;}
+thead th{background:rgba(255,255,255,.04);padding:8px 10px;text-align:right;color:var(--sub);font-weight:600;letter-spacing:.3px;border-bottom:1px solid var(--border);white-space:nowrap;}
+thead th:first-child{text-align:left;}
+tbody tr:nth-child(even){background:rgba(255,255,255,.02);}
+tbody td{padding:7px 10px;text-align:right;color:var(--text);border-bottom:1px solid rgba(255,255,255,.04);}
+tbody td:first-child{text-align:left;color:var(--sub);font-weight:600;}
+.neg{color:var(--red)!important;}.pos{color:var(--green)!important;}
+.sep-row td{border-top:1px solid var(--border)!important;padding-top:10px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🌲</div>
+  <div>
+    <h1>Cedar Shingle Company — Financial Dashboard</h1>
+    <p>2024 – 2031 &nbsp;·&nbsp; Three growth scenarios</p>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active"  onclick="switchTab('overview')">📊 Scenario Overview</div>
+  <div class="tab"         onclick="switchTab('costs')"   >💸 Cost Breakdown</div>
+  <div class="tab"         onclick="switchTab('salary')"  >👥 Headcount &amp; Payroll</div>
+  <div class="tab"         onclick="switchTab('cash')"    >💰 Cash &amp; Taxes</div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB 1 – SCENARIO OVERVIEW
+══════════════════════════════════════════════════════════════ -->
+<div id="pg-overview" class="page active">
+  <div class="section-hd">Scenario Overview</div>
+  <div class="section-sub">Revenue, profitability, and growth across Low / Medium / High projections (2024 – 2031)</div>
+
+  <!-- KPI row -->
+  <div class="kpi-row" id="kpi-row"></div>
+
+  <!-- Insights chips -->
+  <div class="insights-grid" id="insight-chips"></div>
+
+  <!-- Scenario toggles -->
+  <div class="scen-row">
+    <label>Scenarios:</label>
+    <button class="sb hi  on" onclick="togScen('hi')" >HIGH</button>
+    <button class="sb med on" onclick="togScen('med')">MEDIUM</button>
+    <button class="sb lo  on" onclick="togScen('lo')" >LOW</button>
+    <button class="sb idx"    onclick="togIndex()"    id="idx-btn">INDEX VIEW (base=2024)</button>
+  </div>
+
+  <div class="grid-2">
+    <div class="card"><div class="card-title">Revenue ($)</div><div style="position:relative;height:220px"><canvas id="c-rev"></canvas></div></div>
+    <div class="card"><div class="card-title">Profit / Loss ($)</div><div style="position:relative;height:220px"><canvas id="c-profit"></canvas></div></div>
+    <div class="card"><div class="card-title">Profit Margin (%)</div><div style="position:relative;height:220px"><canvas id="c-margin"></canvas></div></div>
+    <div class="card"><div class="card-title">Revenue per Container ($)</div><div style="position:relative;height:220px"><canvas id="c-rev-ctr"></canvas></div></div>
+  </div>
+
+  <div class="gap"></div>
+  <div class="card">
+    <div class="card-title">Full Scenario Comparison — All Years</div>
+    <div class="dt-wrap"><table id="summary-table"></table></div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB 2 – COST BREAKDOWN
+══════════════════════════════════════════════════════════════ -->
+<div id="pg-costs" class="page">
+  <div class="section-hd">Cost Breakdown</div>
+  <div class="section-sub">Annual operating expenses by category and cost efficiency trend (2025 – 2031)</div>
+
+  <div class="sel-row">
+    <button id="cs-med" class="sel-pill med active" onclick="setCostScen('med')">MEDIUM</button>
+    <button id="cs-hi"  class="sel-pill hi"         onclick="setCostScen('hi')" >HIGH</button>
+    <button id="cs-lo"  class="sel-pill lo"         onclick="setCostScen('lo')" >LOW</button>
+  </div>
+
+  <div class="grid-1">
+    <div class="card"><div class="card-title">Cost by Category — Stacked ($)</div><div style="position:relative;height:300px"><canvas id="c-stack"></canvas></div></div>
+  </div>
+  <div class="gap"></div>
+  <div class="grid-2">
+    <div class="card"><div class="card-title">Total Costs vs Revenue ($)</div><div style="position:relative;height:220px"><canvas id="c-cvr"></canvas></div></div>
+    <div class="card"><div class="card-title">Total Costs as % of Revenue</div><div style="position:relative;height:220px"><canvas id="c-cpct"></canvas></div></div>
+  </div>
+  <div class="gap"></div>
+  <div class="grid-2">
+    <div class="card"><div class="card-title">2031 Cost Mix — Donut</div><div style="position:relative;height:260px"><canvas id="c-donut"></canvas></div></div>
+    <div class="card">
+      <div class="card-title">Cost Category Breakdown Table (2031)</div>
+      <div class="dt-wrap"><table id="cost-table"></table></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB 3 – HEADCOUNT & PAYROLL
+══════════════════════════════════════════════════════════════ -->
+<div id="pg-salary" class="page">
+  <div class="section-hd">Headcount &amp; Payroll</div>
+  <div class="section-sub">Team size, salary composition, and revenue efficiency by scenario (2025 – 2031)</div>
+
+  <div class="sel-row">
+    <button id="hs-med" class="sel-pill med active" onclick="setHcScen('med')">MEDIUM</button>
+    <button id="hs-hi"  class="sel-pill hi"         onclick="setHcScen('hi')">HIGH</button>
+    <button id="hs-lo"  class="sel-pill lo"         onclick="setHcScen('lo')">LOW</button>
+  </div>
+
+  <div class="grid-2">
+    <div class="card"><div class="card-title">Headcount by Role (FTE)</div><div style="position:relative;height:260px"><canvas id="c-hc"></canvas></div></div>
+    <div class="card"><div class="card-title">Payroll by Role ($)</div><div style="position:relative;height:260px"><canvas id="c-sal"></canvas></div></div>
+  </div>
+  <div class="gap"></div>
+  <div class="grid-2">
+    <div class="card"><div class="card-title">Total FTE — All Scenarios</div><div style="position:relative;height:200px"><canvas id="c-hc-all"></canvas></div></div>
+    <div class="card"><div class="card-title">Revenue per FTE ($) — Efficiency</div><div style="position:relative;height:200px"><canvas id="c-fte-eff"></canvas></div></div>
+  </div>
+  <div class="gap"></div>
+  <div class="card">
+    <div class="card-title">Payroll Summary Table</div>
+    <div class="dt-wrap"><table id="sal-table"></table></div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════
+     TAB 4 – CASH & TAXES
+══════════════════════════════════════════════════════════════ -->
+<div id="pg-cash" class="page">
+  <div class="section-hd">Cash &amp; Taxes</div>
+  <div class="section-sub">Distributions, taxes owed, and cumulative cash position (2025 – 2031)</div>
+
+  <div class="grid-2">
+    <div class="card"><div class="card-title">Cumulative Cash on Hand ($)</div><div style="position:relative;height:230px"><canvas id="c-coh"></canvas></div></div>
+    <div class="card"><div class="card-title">Annual Cash Distributed to Owners ($)</div><div style="position:relative;height:230px"><canvas id="c-dist"></canvas></div></div>
+  </div>
+  <div class="gap"></div>
+  <div class="grid-2">
+    <div class="card"><div class="card-title">Taxes Owed by Scenario ($)</div><div style="position:relative;height:230px"><canvas id="c-tax"></canvas></div></div>
+    <div class="card"><div class="card-title">Remaining Profit After Distributions ($)</div><div style="position:relative;height:230px"><canvas id="c-rem"></canvas></div></div>
+  </div>
+  <div class="gap"></div>
+  <div class="card">
+    <div class="card-title">Cash Summary Table</div>
+    <div class="dt-wrap"><table id="cash-table"></table></div>
+  </div>
+</div>
+
+
+<script>
+const D = {"years":[2024,2025,2026,2027,2028,2029,2030,2031],"years_proj":[2025,2026,2027,2028,2029,2030,2031],"roles":["BK (CEO)","PM (COO)","Ops Lead","Sales Mgr","Acct Rep","Admin","Intern","Production"],"cost_groups":["Cedar & Materials","Production Payroll","Salaries","Payroll Taxes & WC","Facilities & Rent","Marketing & Tradeshows","Travel & Auto","Legal, Bank & Ins.","Software & Admin","Contracted Services","Debt Service","Capital & Moving","Incidental (1%)"],"insights":{"break_even":{"hi":2028,"med":2026,"lo":2027},"cagr":{"hi":49.5,"med":37.3,"lo":25.5},"peak_margin":{"hi":[2031,21.9],"med":[2030,15.8],"lo":[2030,13.0]},"rev_2031":{"hi":15920597,"med":8777247,"lo":4690685},"profit_2031":{"hi":2854617,"med":1122041,"lo":357917},"cedar_pct_2031":50.6,"debt_service":231164},"table":[{"year":2024,"hi_rev":954360,"med_rev":954360,"lo_rev":954360,"hi_profit":-291823,"med_profit":-291823,"lo_profit":-291823,"hi_margin":-23.4,"med_margin":-23.4,"lo_margin":-23.4},{"year":2025,"hi_rev":1710213,"med_rev":1603325,"lo_rev":1486282,"hi_profit":-454198,"med_profit":-313471,"lo_profit":-422176,"hi_margin":-21.0,"med_margin":-16.4,"lo_margin":-22.1},{"year":2026,"hi_rev":0,"med_rev":2972564,"lo_rev":2080795,"hi_profit":0,"med_profit":70056,"lo_profit":-64096,"hi_margin":0,"med_margin":2.4,"lo_margin":-3.0},{"year":2027,"hi_rev":0,"med_rev":0,"lo_rev":2693169,"hi_profit":0,"med_profit":0,"lo_profit":116214,"hi_margin":0,"med_margin":0,"lo_margin":4.5},{"year":2028,"hi_rev":8830061,"med_rev":5481339,"lo_rev":3328757,"hi_profit":1201932,"med_profit":514394,"lo_profit":275798,"hi_margin":15.8,"med_margin":10.4,"lo_margin":9.0},{"year":2029,"hi_rev":11368704,"med_rev":7057225,"lo_rev":3828070,"hi_profit":1920746,"med_profit":931937,"lo_profit":338206,"hi_margin":20.3,"med_margin":15.2,"lo_margin":9.7},{"year":2030,"hi_rev":0,"med_rev":8115808,"lo_rev":4337203,"hi_profit":0,"med_profit":1104163,"lo_profit":499530,"hi_margin":0,"med_margin":15.8,"lo_margin":13.0},{"year":2031,"hi_rev":15920597,"med_rev":8777247,"lo_rev":4690685,"hi_profit":2854617,"med_profit":1122041,"lo_profit":357917,"hi_margin":21.9,"med_margin":14.7,"lo_margin":8.3}],"hi":{"revenue":[954360.0,1710213.12,0,0,8830061.3456,11368703.9825,0,15920596.6326],"costs":[1246182.54,2164410.8399,0,0,7628129.052,9447957.735,0,13065979.4133],"profit":[-291822.54,-454197.7199,0,0,1201932.2936,1920746.2474,0,2854617.2193],"margin":[-23.42,-20.98,0,0,15.76,20.33,0,21.85],"containers":[3.4,5.44,0,0,25.704,32.13,0,42.4116],"rev_growth":[0.0,60.0,0,0,40.0,25.0,0,10.0],"rev_per_ctr":[280694.0,314377.0,0.0,0.0,343529.0,353835.0,0.0,375383.0]},"med":{"revenue":[954360.0,1603324.8,2972564.1792,0,5481339.4201,7057224.5034,8115808.1789,8777246.5455],"costs":[1246182.54,1916795.8005,2902508.0424,0,4966945.3307,6125287.6138,7011645.5202,7655205.0667],"profit":[-291822.54,-313471.0005,70056.1368,0,514394.0894,931936.8895,1104162.6587,1122041.4788],"margin":[-23.42,-16.35,2.41,0,10.36,15.21,15.75,14.66],"containers":[3.4,5.1,9.18,0,15.4913,19.3641,22.2687,23.3821],"rev_growth":[0.0,50.0,80.0,0,25.0,25.0,15.0,5.0],"rev_per_ctr":[280694.0,314377.0,323809.0,0.0,353833.0,364449.0,364449.0,375383.0]},"lo":{"revenue":[954360.0,1486282.0896,2080794.9254,2693168.7104,3328756.5261,3828070.005,4337203.3156,4690685.3859],"costs":[1246182.54,1908457.785,2144890.862,2576955.0502,3052958.5521,3489863.8907,3837673.2576,4332768.0913],"profit":[-291822.54,-422175.6954,-64095.9366,116213.6602,275797.974,338206.1143,499530.058,357917.2945],"margin":[-23.42,-22.12,-2.99,4.51,9.03,9.69,13.02,8.26],"containers":[3.4,4.59,6.426,7.8397,9.4077,10.8188,11.9007,12.4957],"rev_growth":[0.0,35.0,40.0,22.0,20.0,15.0,10.0,5.0],"rev_per_ctr":[280694.0,323809.0,323809.0,343530.0,353833.0,353835.0,364449.0,375384.0]},"hi_costs":{"Cedar & Materials":[936048.0,1737690.0,2688795.0,3877242.0,4991949.0,6170049.0,6990666.0],"Production Payroll":[157106.0,215759.0,539398.0,707960.0,878511.0,1727472.0,1796571.0],"Salaries":[484350.0,630412.0,988783.0,1649511.0,1991598.0,2248463.0,2351835.0],"Payroll Taxes & WC":[30636.0,42073.0,105183.0,138052.0,171310.0,336857.0,350331.0],"Facilities & Rent":[91381.0,98689.0,104993.0,262500.0,277875.0,274812.0,288964.0],"Marketing & Tradeshows":[55000.0,150000.0,170000.0,195000.0,240000.0,240000.0,275000.0],"Travel & Auto":[37623.0,73366.0,83202.0,91772.0,96211.0,167872.0,105786.0],"Legal, Bank & Ins.":[32483.0,37780.0,59015.0,90045.0,107946.0,120390.0,134368.0],"Software & Admin":[25250.0,32083.0,40084.0,70727.0,72410.0,77142.0,83159.0],"Contracted Services":[10000.0,15000.0,30000.0,43500.0,44805.0,47045.0,48457.0],"Debt Service":[231164.0,231164.0,231164.0,231164.0,350000.0,350000.0,350000.0],"Capital & Moving":[50000.0,135000.0,135000.0,150000.0,70000.0,225000.0,75000.0],"Incidental (1%)":[17102.0,39634.0,61235.0,88301.0,113687.0,140517.0,159206.0]},"med_costs":{"Cedar & Materials":[704013.0,1303267.0,1814936.0,2336731.0,3008541.0,3563616.0,3854051.0],"Production Payroll":[157106.0,215759.0,539398.0,566368.0,638917.0,822606.0,855510.0],"Salaries":[465375.0,630412.0,625152.0,923451.0,1460668.0,1509761.0,1672084.0],"Payroll Taxes & WC":[30636.0,42073.0,105183.0,110442.0,124589.0,160408.0,166824.0],"Facilities & Rent":[91301.0,97954.0,103516.0,109626.0,116577.0,123988.0,131685.0],"Marketing & Tradeshows":[60000.0,125000.0,135000.0,135000.0,170000.0,170000.0,200000.0],"Travel & Auto":[37623.0,127079.0,75994.0,146944.0,93958.0,107601.0,112285.0],"Legal, Bank & Ins.":[32483.0,34301.0,52057.0,69950.0,77394.0,85692.0,94947.0],"Software & Admin":[25186.0,29880.0,37579.0,42958.0,46552.0,50601.0,54492.0],"Contracted Services":[10000.0,15000.0,30000.0,45000.0,56250.0,70312.0,87891.0],"Debt Service":[231164.0,231164.0,231164.0,231164.0,231164.0,231164.0,231164.0],"Capital & Moving":[50000.0,10000.0,25000.0,175000.0,5000.0,5000.0,75000.0],"Incidental (1%)":[16033.0,29726.0,41334.0,54813.0,70572.0,81158.0,87772.0]},"lo_costs":{"Cedar & Materials":[789791.0,912287.0,1148115.0,1419071.0,1680889.0,1904447.0,2059660.0],"Production Payroll":[157106.0,215759.0,269699.0,353980.0,399323.0,411303.0,427755.0],"Salaries":[389475.0,386008.0,467034.0,499226.0,629252.0,671005.0,815293.0],"Payroll Taxes & WC":[30636.0,42073.0,52591.0,69026.0,77868.0,80204.0,83412.0],"Facilities & Rent":[87465.0,91654.0,96187.0,101253.0,106829.0,112929.0,119572.0],"Marketing & Tradeshows":[60000.0,115000.0,115000.0,120000.0,135000.0,135000.0,140000.0],"Travel & Auto":[30099.0,39128.0,41085.0,92317.0,46087.0,47394.0,49741.0],"Legal, Bank & Ins.":[32483.0,33699.0,43250.0,45523.0,48726.0,52301.0,54275.0],"Software & Admin":[25088.0,29686.0,36316.0,41269.0,44418.0,48011.0,51773.0],"Contracted Services":[10000.0,15000.0,30000.0,30000.0,33000.0,34650.0,36382.0],"Debt Service":[231164.0,231164.0,231164.0,231164.0,231164.0,231164.0,231164.0],"Capital & Moving":[45000.0,5000.0,10000.0,5000.0,5000.0,50000.0,200000.0],"Incidental (1%)":[14863.0,20808.0,26932.0,33288.0,38281.0,43372.0,46907.0]},"hi_cost_pct":[126.2,86.8,85.5,86.0,82.7,86.3,81.7],"med_cost_pct":[119.2,97.3,92.3,90.3,86.4,86.0,86.9],"lo_cost_pct":[128.0,102.7,95.3,91.4,90.8,88.1,92.0],"hi_cash":{"cash_out":[0.0,344415.464,518515.8258,396637.6569,576223.8742,749844.5307,1141846.8877],"taxes":[0.0,99880.4846,150369.5895,115024.9205,167104.9235,217454.9139,331135.5974],"coh":[0.0,244534.9795,612681.2158,894293.9521,1303412.9028,1835802.5196,2646513.8099],"remaining":[0.0,165829.6679,345677.2172,805294.6367,1344522.3732,1124766.796,1712770.3316]},"med_cash":{"cash_out":[0.0,0.0,0.0,257197.0447,232984.2224,331248.7976,280510.3697],"taxes":[0.0,0.0,0.0,74587.143,67565.4245,96062.1513,81348.0072],"coh":[0.0,0.0,0.0,182609.9017,348028.6996,583215.3459,782377.7084],"remaining":[-313471.0005,70056.1368,301891.3037,257197.0447,698952.6672,772913.8611,841531.1091]},"lo_cash":{"cash_out":[0.0,0.0,0.0,0.0,0.0,0.0,0.0],"taxes":[0.0,0.0,0.0,0.0,0.0,0.0,0.0],"coh":[0.0,0.0,0.0,0.0,0.0,0.0,0.0],"remaining":[-422175.6954,-64095.9366,116213.6602,275797.974,338206.1143,449577.0522,322125.5651]},"hi_hc":{"BK (CEO)":[1.0,0.75,0.33,0.33,0.1,0.0,0.0],"PM (COO)":[0.6,0.5,0.5,1.0,1.0,1.0,1.0],"Ops Lead":[1.0,1.0,1.66,2.0,3.0,4.0,4.0],"Sales Mgr":[0.5,1.0,1.5,3.0,3.0,3.0,3.0],"Acct Rep":[0.0,0.75,2.0,2.0,2.0,2.5,3.0],"Admin":[0.0,0.25,1.0,2.5,3.25,3.25,3.25],"Intern":[0.0,1.0,1.0,2.0,2.0,2.0,3.0],"Production":[3.0,4.0,8.0,10.0,11.0,21.0,21.0]},"med_hc":{"BK (CEO)":[1.0,0.75,0.33,0.33,0.1,0.0,0.0],"PM (COO)":[0.5,0.5,0.5,0.75,1.0,1.0,1.0],"Ops Lead":[1.0,1.0,1.0,1.0,2.0,2.0,2.0],"Sales Mgr":[0.5,1.0,1.0,1.25,2.0,2.0,2.0],"Acct Rep":[0.0,0.25,1.0,1.66,2.0,2.0,3.0],"Admin":[0.0,0.75,0.5,1.0,2.0,2.0,2.0],"Intern":[0.0,1.0,1.0,2.0,2.0,2.0,2.0],"Production":[3.0,4.0,8.0,8.0,8.0,10.0,10.0]},"lo_hc":{"BK (CEO)":[1.0,0.5,0.33,0.1,0.0,0.0,0.0],"PM (COO)":[0.1,0.1,0.33,0.33,0.5,0.5,0.5],"Ops Lead":[1.0,1.0,1.0,1.0,1.0,1.0,1.0],"Sales Mgr":[0.5,1.0,1.0,1.0,1.0,1.0,1.0],"Acct Rep":[0.0,0.0,0.5,1.0,1.0,1.0,2.0],"Admin":[0.0,0.0,0.0,0.5,1.0,1.0,1.0],"Intern":[0.0,1.0,1.0,1.0,1.0,1.0,1.0],"Production":[3.0,4.0,4.0,5.0,5.0,5.0,5.0]},"hi_sal":{"BK (CEO)":[201250.0,150937.5,80956.8375,85387.5,25250.0,0.0,0.0],"PM (COO)":[113850.0,94875.0,104362.5,247250.0,287500.0,296125.0,275000.0],"Ops Lead":[97750.0,102637.5,178897.1625,222004.9125,452388.15,621279.726,623224.6017],"Sales Mgr":[71500.0,152955.0,240904.125,496262.4975,511150.3724,526484.8836,542279.4301],"Acct Rep":[0.0,88644.375,248204.25,255650.3775,263319.8888,339024.3569,419034.1051],"Admin":[0.0,29548.125,124102.125,319562.9719,427894.8193,440731.6639,453953.6138],"Intern":[0.0,10815.0,11355.75,23392.845,24094.6303,24817.4693,38342.99],"Production":[157106.25,215759.25,539398.125,707960.0391,878510.9837,1727472.0525,1796570.9346]},"med_sal":{"BK (CEO)":[201250.0,150937.5,80956.8375,85387.5,25250.0,0.0,0.0],"PM (COO)":[94875.0,94875.0,104362.5,185437.5,287500.0,296125.0,275000.0],"Ops Lead":[97750.0,102637.5,107769.375,111002.4563,301592.1,310639.863,311612.3008],"Sales Mgr":[71500.0,152955.0,160602.75,206776.0406,340766.915,350989.9224,361519.6201],"Acct Rep":[0.0,29548.125,124102.125,212189.8133,263319.8888,271219.4855,419034.1051],"Admin":[0.0,88644.375,62051.0625,127825.1888,263319.8888,271219.4855,279356.0701],"Intern":[0.0,10815.0,11355.75,23392.845,24094.6303,24817.4693,25561.9933],"Production":[157106.25,215759.25,539398.125,566368.0312,638917.0791,822605.7393,855509.9689]},"lo_sal":{"BK (CEO)":[201250.0,100625.0,80956.8375,25875.0,0.0,0.0,0.0],"PM (COO)":[18975.0,18975.0,68879.25,81592.5,143750.0,148062.5,137500.0],"Ops Lead":[97750.0,102637.5,107769.375,111002.4563,150796.05,155319.9315,155806.1504],"Sales Mgr":[71500.0,152955.0,160602.75,165420.8325,170383.4575,175494.9612,180759.81],"Acct Rep":[0.0,0.0,62051.0625,127825.1888,131659.9444,135609.7427,279356.0701],"Admin":[0.0,0.0,0.0,63912.5944,131659.9444,135609.7427,139678.035],"Intern":[0.0,10815.0,11355.75,11696.4225,12047.3152,12408.7346,12780.9967],"Production":[157106.25,215759.25,269699.0625,353980.0195,399323.1744,411302.8696,427754.9844]},"hi_total_hc":[6.1,9.2,16.0,22.8,25.4,36.8,38.2],"med_total_hc":[6.0,9.2,13.3,16.0,19.1,21.0,22.0],"lo_total_hc":[5.6,7.6,8.2,9.9,10.5,10.5,11.5],"hi_total_sal":[641456.0,846172.0,1528181.0,2357471.0,2870109.0,3975935.0,4148406.0],"med_total_sal":[622481.0,846172.0,1190599.0,1518379.0,2144761.0,2347617.0,2527594.0],"lo_total_sal":[546581.0,601767.0,761314.0,941305.0,1139620.0,1173808.0,1333636.0],"hi_rev_fte":[280363.0,0.0,0.0,387283.0,447587.0,0.0,416770.0],"med_rev_fte":[267221.0,323105.0,0.0,342584.0,369488.0,386467.0,398966.0],"lo_rev_fte":[265408.0,273789.0,328435.0,336238.0,364578.0,413067.0,407886.0]};
+
+/* ── formatting ─────────────────────────────────────────────── */
+function fmtM(v){
+  if(v===null||v===undefined) return '-';
+  const a=Math.abs(v), s=v<0?'-':'';
+  if(a>=1e6) return s+'$'+(a/1e6).toFixed(1)+'M';
+  if(a>=1e3) return s+'$'+(a/1e3).toFixed(0)+'K';
+  return s+'$'+a.toFixed(0);
+}
+function fmtP(v){ return v==null?'-':(v>=0?'+':'')+v.toFixed(1)+'%'; }
+function fmtN(v,d=0){ return v==null?'-':v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+
+/* ── Chart.js defaults ────────────────────────────────────────── */
+Chart.defaults.color='#8b949e';
+Chart.defaults.borderColor='#21262d';
+Chart.defaults.font.family="'Segoe UI',system-ui,sans-serif";
+Chart.defaults.font.size=11;
+
+const GRID={color:'rgba(255,255,255,.05)',drawTicks:false};
+const TICK={color:'#6e7681',padding:6};
+
+function yAxis(fmtFn,opts={}){
+  return {grid:GRID, ticks:{...TICK,callback:v=>fmtFn(v),maxTicksLimit:6}, grace:'8%', beginAtZero:false,...opts};
+}
+function xAxis(){return{grid:{display:false},ticks:TICK};}
+
+const ZERO_ANNO={
+  type:'line',yMin:0,yMax:0,
+  borderColor:'rgba(255,255,255,.25)',borderWidth:1,
+  borderDash:[4,4],
+  label:{display:true,content:'Break-even',position:'start',
+         color:'rgba(255,255,255,.4)',font:{size:10},backgroundColor:'transparent',padding:0}
+};
+
+/* ── colours ─────────────────────────────────────────────────── */
+const C={
+  hi:'#58a6ff', med:'#f0883e', lo:'#ff7b72',
+  hi_a:'rgba(88,166,255,.15)', med_a:'rgba(240,136,62,.15)', lo_a:'rgba(255,123,114,.15)',
+  stack:['#58a6ff','#f0883e','#3fb950','#a371f7','#ffa657',
+          '#79c0ff','#d2a8ff','#7ee787','#ff7b72','#ffa198',
+          '#d29922','#56d364','#bc8cff'],
+};
+
+/* ── shared visibility state ──────────────────────────────────── */
+let scen={hi:true,med:true,lo:true};
+let indexView=false;
+const scenCharts=[];
+
+/* ── Tab switching ────────────────────────────────────────────── */
+function switchTab(id){
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.classList.toggle('active',['overview','costs','salary','cash'][i]===id);
+  });
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pg-'+id).classList.add('active');
+}
+
+/* ══════════════════════════════════════════════════════════════
+   TAB 1 – OVERVIEW
+══════════════════════════════════════════════════════════════ */
+
+/* KPI cards */
+(()=>{
+  const row=document.getElementById('kpi-row');
+  const cfg=[
+    {label:'High — 2031 Revenue', val:fmtM(D.insights.rev_2031.hi),
+     detail:`CAGR ${D.insights.cagr.hi}% · Profit ${fmtM(D.insights.profit_2031.hi)}`, cls:'hi-c'},
+    {label:'Medium — 2031 Revenue', val:fmtM(D.insights.rev_2031.med),
+     detail:`CAGR ${D.insights.cagr.med}% · Profit ${fmtM(D.insights.profit_2031.med)}`, cls:'med-c'},
+    {label:'Low — 2031 Revenue', val:fmtM(D.insights.rev_2031.lo),
+     detail:`CAGR ${D.insights.cagr.lo}% · Profit ${fmtM(D.insights.profit_2031.lo)}`, cls:'lo-c'},
+  ];
+  row.innerHTML=cfg.map(c=>`
+    <div class="kpi">
+      <div class="kpi-label">${c.label}</div>
+      <div class="kpi-val ${c.cls}">${c.val}</div>
+      <div class="kpi-detail">${c.detail}</div>
+    </div>`).join('');
+})();
+
+/* Insight chips */
+(()=>{
+  const el=document.getElementById('insight-chips');
+  const ins=D.insights;
+  const chips=[
+    {ico:'📈',ttl:'Break-even Year',
+     val:`<span class="hi-c">High ${ins.break_even.hi}</span> · <span class="med-c">Med ${ins.break_even.med}</span> · <span class="lo-c">Low ${ins.break_even.lo}</span>`},
+    {ico:'⚡',ttl:'Revenue CAGR (2024→2031)',
+     val:`<span class="hi-c">${ins.cagr.hi}%</span> · <span class="med-c">${ins.cagr.med}%</span> · <span class="lo-c">${ins.cagr.lo}%</span>`},
+    {ico:'🎯',ttl:'Peak Margin',
+     val:`<span class="hi-c">High ${ins.peak_margin.hi[1]}% (${ins.peak_margin.hi[0]})</span>`+
+         ` · <span class="med-c">Med ${ins.peak_margin.med[1]}% (${ins.peak_margin.med[0]})</span>`},
+    {ico:'🌲',ttl:'Cedar Supply % of Costs (2031, Med)',
+     val:`<span>${ins.cedar_pct_2031}% of total operating costs</span>`},
+    {ico:'🏦',ttl:'Annual Debt Service',
+     val:`<span>${fmtM(ins.debt_service)} per year (all scenarios)</span>`},
+    {ico:'💡',ttl:'Low Scenario Note',
+     val:`<span>Breaks even in ${ins.break_even.lo} — thin margins, no cash distributions until 2028</span>`},
+  ];
+  el.innerHTML=chips.map(c=>`
+    <div class="insight-chip">
+      <div class="ico">${c.ico}</div>
+      <div class="ttl">${c.ttl}</div>
+      <div class="val">${c.val}</div>
+    </div>`).join('');
+})();
+
+/* Line chart factory */
+function mkLine(id, datasets, yFmt, hasZeroLine){
+  const opts={
+    responsive:true, maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{
+      legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:8,padding:14}},
+      tooltip:{callbacks:{label:ctx=>' '+yFmt(ctx.parsed.y)}},
+      annotation: hasZeroLine ? {annotations:{zl:ZERO_ANNO}} : {},
+    },
+    scales:{x:xAxis(), y:yAxis(yFmt)},
+  };
+  return new Chart(document.getElementById(id),{type:'line',data:{labels:D.years,datasets},options:opts});
+}
+
+function mkDS(label,key,color,clrA,hidden,altData){
+  return{label,data:altData||D[key].revenue,borderColor:color,backgroundColor:clrA,
+         borderWidth:2,pointRadius:3,pointHoverRadius:5,tension:.35,fill:false,hidden};
+}
+
+/* Revenue chart (supports index toggle) */
+let revChart;
+function buildRevChart(){
+  const lbl=indexView?'Growth Index (2024=100)':'Revenue ($)';
+  const fn=v=>(indexView ? v.toFixed(1)+'×' : fmtM(v));
+  const raw={hi:D.hi.revenue,med:D.med.revenue,lo:D.lo.revenue};
+  const base={hi:raw.hi[0],med:raw.med[0],lo:raw.lo[0]};
+  const d=k=>indexView ? raw[k].map(v=>+(v/base[k]).toFixed(2)) : raw[k];
+
+  const ds=[
+    {label:'High',  data:d('hi'), borderColor:C.hi, backgroundColor:C.hi_a, borderWidth:2, pointRadius:3, tension:.35, fill:true, hidden:!scen.hi},
+    {label:'Medium',data:d('med'),borderColor:C.med,backgroundColor:C.med_a,borderWidth:2, pointRadius:3, tension:.35, fill:true, hidden:!scen.med},
+    {label:'Low',   data:d('lo'), borderColor:C.lo, backgroundColor:C.lo_a, borderWidth:2, pointRadius:3, tension:.35, fill:true, hidden:!scen.lo},
+  ];
+  if(revChart) revChart.destroy();
+  const opts={
+    responsive:true,maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{
+      legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:8,padding:14}},
+      tooltip:{callbacks:{label:ctx=>' '+fn(ctx.parsed.y)}},
+      annotation:{},
+    },
+    scales:{x:xAxis(), y:yAxis(fn)},
+  };
+  revChart=new Chart(document.getElementById('c-rev'),{type:'line',data:{labels:D.years,datasets:ds},options:opts});
+  scenCharts[0]=revChart;
+}
+
+/* Profit chart */
+const profitChart=mkLine('c-profit',[
+  {label:'High',  data:D.hi.profit, borderColor:C.hi, backgroundColor:C.hi_a,borderWidth:2,pointRadius:3,tension:.35,fill:false,hidden:!scen.hi},
+  {label:'Medium',data:D.med.profit,borderColor:C.med,backgroundColor:C.med_a,borderWidth:2,pointRadius:3,tension:.35,fill:false,hidden:!scen.med},
+  {label:'Low',   data:D.lo.profit, borderColor:C.lo, backgroundColor:C.lo_a,borderWidth:2,pointRadius:3,tension:.35,fill:false,hidden:!scen.lo},
+],fmtM,true);
+scenCharts[1]=profitChart;
+
+/* Margin chart */
+const marginChart=mkLine('c-margin',[
+  {label:'High',  data:D.hi.margin, borderColor:C.hi, backgroundColor:C.hi_a,borderWidth:2,pointRadius:3,tension:.35,fill:false,hidden:!scen.hi},
+  {label:'Medium',data:D.med.margin,borderColor:C.med,backgroundColor:C.med_a,borderWidth:2,pointRadius:3,tension:.35,fill:false,hidden:!scen.med},
+  {label:'Low',   data:D.lo.margin, borderColor:C.lo, backgroundColor:C.lo_a,borderWidth:2,pointRadius:3,tension:.35,fill:false,hidden:!scen.lo},
+],fmtP,true);
+scenCharts[2]=marginChart;
+
+/* Rev per container */
+const rpcChart=mkLine('c-rev-ctr',[
+  {label:'High',  data:D.hi.rev_per_ctr, borderColor:C.hi, backgroundColor:C.hi_a,borderWidth:2,pointRadius:3,tension:.35,fill:false,hidden:!scen.hi},
+  {label:'Medium',data:D.med.rev_per_ctr,borderColor:C.med,backgroundColor:C.med_a,borderWidth:2,pointRadius:3,tension:.35,fill:false,hidden:!scen.med},
+  {label:'Low',   data:D.lo.rev_per_ctr, borderColor:C.lo, backgroundColor:C.lo_a,borderWidth:2,pointRadius:3,tension:.35,fill:false,hidden:!scen.lo},
+],fmtM,false);
+scenCharts[3]=rpcChart;
+
+buildRevChart();
+
+/* scenario toggle */
+function togScen(k){
+  scen[k]=!scen[k];
+  document.querySelector(`.sb.${k}`).classList.toggle('on',scen[k]);
+  scenCharts.forEach(ch=>{
+    if(!ch) return;
+    const idx={hi:0,med:1,lo:2}[k];
+    ch.data.datasets[idx].hidden=!scen[k];
+    ch.update('none');
+  });
+}
+function togIndex(){
+  indexView=!indexView;
+  document.getElementById('idx-btn').classList.toggle('on',indexView);
+  buildRevChart();
+}
+
+/* Summary table */
+(()=>{
+  const tbl=document.getElementById('summary-table');
+  const rn=(v,cls)=>`<td class="${cls||''}">${fmtM(v)}</td>`;
+  const rp=(v)=>`<td class="${v<0?'neg':'pos'}">${fmtP(v)}</td>`;
+  let h=`<thead><tr>
+    <th>Year</th>
+    <th>Hi Rev</th><th>Med Rev</th><th>Lo Rev</th>
+    <th>Hi Profit</th><th>Med Profit</th><th>Lo Profit</th>
+    <th>Hi Margin</th><th>Med Margin</th><th>Lo Margin</th>
+  </tr></thead><tbody>`;
+  for(const r of D.table){
+    h+=`<tr>
+      <td>${r.year}</td>
+      ${rn(r.hi_rev,'hi-c')}${rn(r.med_rev,'med-c')}${rn(r.lo_rev,'lo-c')}
+      <td class="${r.hi_profit<0?'neg':'pos'}">${fmtM(r.hi_profit)}</td>
+      <td class="${r.med_profit<0?'neg':'pos'}">${fmtM(r.med_profit)}</td>
+      <td class="${r.lo_profit<0?'neg':'pos'}">${fmtM(r.lo_profit)}</td>
+      ${rp(r.hi_margin)}${rp(r.med_margin)}${rp(r.lo_margin)}
+    </tr>`;
+  }
+  tbl.innerHTML=h+'</tbody>';
+})();
+
+
+/* ══════════════════════════════════════════════════════════════
+   TAB 2 – COSTS
+══════════════════════════════════════════════════════════════ */
+let stk,cvr,cpct,don;
+
+function getCd(s){ return s==='hi'?D.hi_costs:s==='lo'?D.lo_costs:D.med_costs; }
+function getCp(s){ return s==='hi'?D.hi_cost_pct:s==='lo'?D.lo_cost_pct:D.med_cost_pct; }
+function getSD(s){ return s==='hi'?D.hi:s==='lo'?D.lo:D.med; }
+
+function buildCostCharts(s){
+  const cd=getCd(s), cp=getCp(s), sd=getSD(s), clr=s==='hi'?C.hi:s==='lo'?C.lo:C.med;
+
+  // stacked bar
+  if(stk) stk.destroy();
+  stk=new Chart(document.getElementById('c-stack'),{
+    type:'bar',
+    data:{labels:D.years_proj,
+          datasets:D.cost_groups.map((g,i)=>({
+            label:g, data:cd[g], backgroundColor:C.stack[i%C.stack.length],
+            borderWidth:0, borderRadius:2,
+          }))},
+    options:{responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:8,padding:10,font:{size:10}}},
+               tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': '+fmtM(ctx.parsed.y)}},
+               annotation:{}},
+      scales:{x:{...xAxis(),stacked:true}, y:{...yAxis(fmtM),stacked:true}}},
+  });
+
+  // cost vs revenue
+  const tots=D.years_proj.map((_,i)=>D.cost_groups.reduce((s,g)=>s+cd[g][i],0));
+  if(cvr) cvr.destroy();
+  cvr=new Chart(document.getElementById('c-cvr'),{
+    type:'bar',
+    data:{labels:D.years_proj,datasets:[
+      {label:'Revenue',data:sd.revenue.slice(1),backgroundColor:clr,borderRadius:3,borderWidth:0},
+      {label:'Total Costs',data:tots,backgroundColor:'#30363d',borderRadius:3,borderWidth:0},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:8,padding:14}},
+               tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': '+fmtM(ctx.parsed.y)}},
+               annotation:{}},
+      scales:{x:xAxis(), y:yAxis(fmtM,{beginAtZero:true})}},
+  });
+
+  // cost % of revenue (line)
+  if(cpct) cpct.destroy();
+  cpct=new Chart(document.getElementById('c-cpct'),{
+    type:'line',
+    data:{labels:D.years_proj,datasets:[
+      {label:'Costs % of Revenue',data:cp,borderColor:clr,backgroundColor:clr.replace('rgb','rgba').replace(')',',0.1)'),
+       borderWidth:2,pointRadius:3,tension:.35,fill:true},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>' '+ctx.parsed.y.toFixed(1)+'%'}},
+        annotation:{annotations:{z:{type:'line',yMin:100,yMax:100,borderColor:'rgba(255,255,255,.25)',
+          borderWidth:1,borderDash:[4,4],
+          label:{display:true,content:'100% (break-even)',position:'start',
+                 color:'rgba(255,255,255,.4)',font:{size:10},backgroundColor:'transparent',padding:0}}}}
+      },
+      scales:{x:xAxis(), y:{...yAxis(v=>v+'%'), min:50}}},
+  });
+
+  // donut – last year
+  const lastI=D.years_proj.length-1;
+  const dvals=D.cost_groups.map(g=>cd[g][lastI]).filter(v=>v>0);
+  const dlbls=D.cost_groups.filter(g=>cd[g][lastI]>0);
+  if(don) don.destroy();
+  don=new Chart(document.getElementById('c-donut'),{
+    type:'doughnut',
+    data:{labels:dlbls,datasets:[{data:dvals,backgroundColor:C.stack,borderWidth:1,borderColor:'#161b22'}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'right',labels:{usePointStyle:true,pointStyleWidth:8,font:{size:10},padding:8}},
+               tooltip:{callbacks:{label:ctx=>' '+ctx.label+': '+fmtM(ctx.parsed)+
+                 ' ('+( ctx.parsed/dvals.reduce((a,b)=>a+b,0)*100).toFixed(1)+'%)'}},
+               annotation:{}}},
+  });
+
+  // cost table
+  const tbl=document.getElementById('cost-table');
+  let h=`<thead><tr><th style="text-align:left">Category</th><th>2025</th><th>2027</th><th>2029</th><th>2031</th><th>% of 2031</th></tr></thead><tbody>`;
+  const total31=dvals.reduce((a,b)=>a+b,0);
+  const idxMap=[0,2,4,6];
+  for(const g of D.cost_groups){
+    const vals=cd[g];
+    const v31=vals[6];
+    if(!v31) continue;
+    h+=`<tr><td>${g}</td>${idxMap.map(i=>`<td>${fmtM(vals[i])}</td>`).join('')}
+        <td>${(v31/total31*100).toFixed(1)}%</td></tr>`;
+  }
+  const r=tots;
+  h+=`<tr class="sep-row"><td><strong>Total</strong></td>${idxMap.map(i=>`<td><strong>${fmtM(r[i])}</strong></td>`).join('')}
+      <td>100%</td></tr>`;
+  tbl.innerHTML=h+'</tbody>';
+}
+
+function setCostScen(s){
+  ['med','hi','lo'].forEach(x=>{
+    document.getElementById('cs-'+x).className=`sel-pill ${x}${s===x?' active':''}`;
+  });
+  buildCostCharts(s);
+}
+buildCostCharts('med');
+
+
+/* ══════════════════════════════════════════════════════════════
+   TAB 3 – HEADCOUNT & PAYROLL
+══════════════════════════════════════════════════════════════ */
+let hcCh,salCh;
+
+function getHC(s){ return s==='hi'?D.hi_hc:s==='lo'?D.lo_hc:D.med_hc; }
+function getSal(s){ return s==='hi'?D.hi_sal:s==='lo'?D.lo_sal:D.med_sal; }
+function getTHC(s){ return s==='hi'?D.hi_total_hc:s==='lo'?D.lo_total_hc:D.med_total_hc; }
+function getRevFte(s){ return s==='hi'?D.hi_rev_fte:s==='lo'?D.lo_rev_fte:D.med_rev_fte; }
+
+function buildHcCharts(s){
+  const hc=getHC(s), sal=getSal(s);
+  const stackOpts={
+    responsive:true,maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:8,padding:10,font:{size:10}}},
+             annotation:{}},
+    scales:{x:{...xAxis(),stacked:true}, y:{...yAxis(v=>v+''),stacked:true,beginAtZero:true}},
+  };
+  const salOpts={...stackOpts,scales:{x:{...xAxis(),stacked:true},y:{...yAxis(fmtM),stacked:true,beginAtZero:true}}};
+
+  if(hcCh) hcCh.destroy();
+  hcCh=new Chart(document.getElementById('c-hc'),{
+    type:'bar',
+    data:{labels:D.years_proj,datasets:D.roles.map((r,i)=>({
+      label:r,data:hc[r],backgroundColor:C.stack[i%C.stack.length],borderWidth:0,borderRadius:2}))},
+    options:stackOpts,
+  });
+
+  if(salCh) salCh.destroy();
+  salCh=new Chart(document.getElementById('c-sal'),{
+    type:'bar',
+    data:{labels:D.years_proj,datasets:D.roles.map((r,i)=>({
+      label:r,data:sal[r],backgroundColor:C.stack[i%C.stack.length],borderWidth:0,borderRadius:2}))},
+    options:salOpts,
+  });
+}
+
+function setHcScen(s){
+  ['med','hi','lo'].forEach(x=>{
+    document.getElementById('hs-'+x).className=`sel-pill ${x}${s===x?' active':''}`;
+  });
+  buildHcCharts(s);
+}
+buildHcCharts('med');
+
+/* Total FTE comparison */
+new Chart(document.getElementById('c-hc-all'),{
+  type:'line',
+  data:{labels:D.years_proj,datasets:[
+    {label:'High',  data:D.hi_total_hc, borderColor:C.hi, backgroundColor:C.hi_a,  borderWidth:2,pointRadius:3,tension:.35},
+    {label:'Medium',data:D.med_total_hc,borderColor:C.med,backgroundColor:C.med_a, borderWidth:2,pointRadius:3,tension:.35},
+    {label:'Low',   data:D.lo_total_hc, borderColor:C.lo, backgroundColor:C.lo_a,  borderWidth:2,pointRadius:3,tension:.35},
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:8,padding:14}},
+             annotation:{}},
+    scales:{x:xAxis(), y:yAxis(v=>v.toFixed(1)+' FTE',{beginAtZero:true})}},
+});
+
+/* Revenue per FTE */
+new Chart(document.getElementById('c-fte-eff'),{
+  type:'line',
+  data:{labels:D.years_proj,datasets:[
+    {label:'High',  data:D.hi_rev_fte, borderColor:C.hi, backgroundColor:C.hi_a,  borderWidth:2,pointRadius:3,tension:.35},
+    {label:'Medium',data:D.med_rev_fte,borderColor:C.med,backgroundColor:C.med_a, borderWidth:2,pointRadius:3,tension:.35},
+    {label:'Low',   data:D.lo_rev_fte, borderColor:C.lo, backgroundColor:C.lo_a,  borderWidth:2,pointRadius:3,tension:.35},
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:8,padding:14}},
+             annotation:{}},
+    scales:{x:xAxis(), y:yAxis(fmtM)}},
+});
+
+/* Payroll table */
+(()=>{
+  const tbl=document.getElementById('sal-table');
+  let h=`<thead><tr><th style="text-align:left">Year</th>
+    <th>Hi FTE</th><th>Med FTE</th><th>Lo FTE</th>
+    <th>Hi Payroll</th><th>Med Payroll</th><th>Lo Payroll</th>
+    <th>Hi Rev/FTE</th><th>Med Rev/FTE</th><th>Lo Rev/FTE</th>
+  </tr></thead><tbody>`;
+  for(let i=0;i<D.years_proj.length;i++){
+    h+=`<tr>
+      <td>${D.years_proj[i]}</td>
+      <td class="hi-c">${D.hi_total_hc[i]}</td>
+      <td class="med-c">${D.med_total_hc[i]}</td>
+      <td class="lo-c">${D.lo_total_hc[i]}</td>
+      <td class="hi-c">${fmtM(D.hi_total_sal[i])}</td>
+      <td class="med-c">${fmtM(D.med_total_sal[i])}</td>
+      <td class="lo-c">${fmtM(D.lo_total_sal[i])}</td>
+      <td class="hi-c">${fmtM(D.hi_rev_fte[i])}</td>
+      <td class="med-c">${fmtM(D.med_rev_fte[i])}</td>
+      <td class="lo-c">${fmtM(D.lo_rev_fte[i])}</td>
+    </tr>`;
+  }
+  tbl.innerHTML=h+'</tbody>';
+})();
+
+
+/* ══════════════════════════════════════════════════════════════
+   TAB 4 – CASH & TAXES
+══════════════════════════════════════════════════════════════ */
+function mkBar3(id,hiD,medD,loD,yFmt){
+  new Chart(document.getElementById(id),{
+    type:'bar',
+    data:{labels:D.years_proj,datasets:[
+      {label:'High',  data:hiD, backgroundColor:C.hi, borderRadius:3,borderWidth:0},
+      {label:'Medium',data:medD,backgroundColor:C.med,borderRadius:3,borderWidth:0},
+      {label:'Low',   data:loD, backgroundColor:C.lo, borderRadius:3,borderWidth:0},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:8,padding:14}},
+               tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': '+yFmt(ctx.parsed.y)}},
+               annotation:{}},
+      scales:{x:xAxis(), y:yAxis(yFmt,{beginAtZero:true})}},
+  });
+}
+
+/* Cumulative COH – line */
+new Chart(document.getElementById('c-coh'),{
+  type:'line',
+  data:{labels:D.years_proj,datasets:[
+    {label:'High',  data:D.hi_cash.coh, borderColor:C.hi, backgroundColor:C.hi_a,  borderWidth:2,pointRadius:3,tension:.35,fill:true},
+    {label:'Medium',data:D.med_cash.coh,borderColor:C.med,backgroundColor:C.med_a, borderWidth:2,pointRadius:3,tension:.35,fill:true},
+    {label:'Low',   data:D.lo_cash.coh, borderColor:C.lo, backgroundColor:C.lo_a,  borderWidth:2,pointRadius:3,tension:.35,fill:true},
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyleWidth:8,padding:14}},
+             tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': '+fmtM(ctx.parsed.y)}},
+             annotation:{}},
+    scales:{x:xAxis(), y:yAxis(fmtM,{beginAtZero:true})}},
+});
+
+mkBar3('c-dist', D.hi_cash.cash_out, D.med_cash.cash_out, D.lo_cash.cash_out, fmtM);
+mkBar3('c-tax',  D.hi_cash.taxes,    D.med_cash.taxes,    D.lo_cash.taxes,    fmtM);
+mkBar3('c-rem',  D.hi_cash.remaining,D.med_cash.remaining,D.lo_cash.remaining,fmtM);
+
+/* Cash table */
+(()=>{
+  const tbl=document.getElementById('cash-table');
+  let h=`<thead><tr><th style="text-align:left">Year</th>
+    <th>Hi Distributed</th><th>Med Distributed</th><th>Lo Distributed</th>
+    <th>Hi Taxes</th><th>Med Taxes</th><th>Lo Taxes</th>
+    <th>Hi COH</th><th>Med COH</th><th>Lo COH</th>
+  </tr></thead><tbody>`;
+  for(let i=0;i<D.years_proj.length;i++){
+    const mc=D.med_cash, hc=D.hi_cash, lc=D.lo_cash;
+    h+=`<tr>
+      <td>${D.years_proj[i]}</td>
+      <td class="hi-c">${fmtM(hc.cash_out[i])}</td>
+      <td class="med-c">${fmtM(mc.cash_out[i])}</td>
+      <td class="lo-c">${fmtM(lc.cash_out[i])}</td>
+      <td class="hi-c">${fmtM(hc.taxes[i])}</td>
+      <td class="med-c">${fmtM(mc.taxes[i])}</td>
+      <td class="lo-c">${fmtM(lc.taxes[i])}</td>
+      <td class="hi-c">${fmtM(hc.coh[i])}</td>
+      <td class="med-c">${fmtM(mc.coh[i])}</td>
+      <td class="lo-c">${fmtM(lc.coh[i])}</td>
+    </tr>`;
+  }
+  tbl.innerHTML=h+'</tbody>';
+})();
+</script>
+</body></html>
